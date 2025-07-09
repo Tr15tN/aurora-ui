@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Framework - Advanced TODO App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .app-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .nav {
+            background: #f8f9fa;
+            padding: 15px 30px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .nav a {
+            color: #667eea;
+            text-decoration: none;
+            margin-right: 20px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .nav a:hover, .nav a.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .todo-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .todo-input {
+            background: #fffbe7 !important;
+            border: 3px solid #ff4081 !important;
+            color: #222 !important;
+            font-size: 1.2em !important;
+            margin-bottom: 8px !important;
+            box-shadow: 0 2px 8px rgba(255,64,129,0.15) !important;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .todo-list {
+            list-style: none;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            border-left: 4px solid #667eea;
+        }
+
+        .todo-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .todo-item.completed {
+            opacity: 0.7;
+            border-left-color: #28a745;
+        }
+
+        .todo-item.completed .todo-text {
+            text-decoration: line-through;
+            color: #6c757d;
+        }
+
+        .todo-checkbox {
+            margin-right: 15px;
+            transform: scale(1.2);
+        }
+
+        .todo-text {
+            flex: 1;
+            font-size: 16px;
+            color: #333;
+        }
+
+        .todo-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .performance-demo {
+            margin-top: 30px;
+            padding: 20px;
+            background: #e3f2fd;
+            border-radius: 10px;
+        }
+
+        .performance-demo h3 {
+            color: #1976d2;
+            margin-bottom: 15px;
+        }
+
+        .large-list {
+            max-height: 300px;
+            overflow: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        .large-list-item {
+            padding: 8px 12px;
+            border-bottom: 1px solid #eee;
+            background: white;
+        }
+
+        .large-list-item:nth-child(even) {
+            background: #f9f9f9;
+        }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+    
+    <script type="module">
+        // Try multiple import paths to handle different server configurations
+        let framework;
+        try {
+            framework = await import('../framework/runtime/dist/frontend-framework.js');
+        } catch (e) {
+            try {
+                framework = await import('/framework/runtime/dist/frontend-framework.js');
+            } catch (e2) {
+                try {
+                    framework = await import('./framework/runtime/dist/frontend-framework.js');
+                } catch (e3) {
+                    console.error('Could not load framework. Please ensure you are running this through a local server.');
+                    console.error('Try: python -m http.server 8000');
+                    document.getElementById('app').innerHTML = `
+                        <div style="padding: 20px; text-align: center; color: red;">
+                            <h2>Framework Loading Error</h2>
+                            <p>This application needs to be run through a local server due to CORS restrictions.</p>
+                            <p>Please run one of these commands in the project directory:</p>
+                            <ul style="text-align: left; display: inline-block;">
+                                <li><code>python -m http.server 8000</code></li>
+                                <li><code>npx http-server -p 8000</code></li>
+                                <li><code>php -S localhost:8000</code></li>
+                            </ul>
+                            <p>Then visit: <code>http://localhost:8000/example/todo-app.html</code></p>
+                        </div>
+                    `;
+                    throw e3;
+                }
+            }
+        }
+        
+        const { 
+            h, 
+            createApp, 
+            createRouter, 
+            http, 
+            createLazyRenderer,
+            debounce 
+        } = framework;
+        
+        // Application state
+        const initialState = {
+            todos: [],
+            loading: false,
+            error: null,
+            filter: 'all',
+            performance: {
+                largeList: Array.from({ length: 10000 }, (_, i) => ({
+                    id: i,
+                    text: `Item ${i + 1}`,
+                    value: Math.random() * 1000
+                }))
+            }
+        };
+        
+        // Reducers
+        const reducers = {
+            addTodo(state, payload) {
+                return {
+                    ...state,
+                    todos: [...state.todos, {
+                        id: Date.now(),
+                        text: payload.text,
+                        completed: false,
+                        createdAt: new Date().toISOString()
+                    }]
+                };
+            },
+            
+            toggleTodo(state, payload) {
+                return {
+                    ...state,
+                    todos: state.todos.map(todo => 
+                        todo.id === payload.id 
+                            ? { ...todo, completed: !todo.completed }
+                            : todo
+                    )
+                };
+            },
+            
+            removeTodo(state, payload) {
+                return {
+                    ...state,
+                    todos: state.todos.filter(todo => todo.id !== payload.id)
+                };
+            },
+            
+            updateTodo(state, payload) {
+                return {
+                    ...state,
+                    todos: state.todos.map(todo => 
+                        todo.id === payload.id 
+                            ? { ...todo, text: payload.text }
+                            : todo
+                    )
+                };
+            },
+            
+            setFilter(state, payload) {
+                return {
+                    ...state,
+                    filter: payload.filter
+                };
+            },
+            
+            setLoading(state, payload) {
+                return {
+                    ...state,
+                    loading: payload.loading
+                };
+            },
+            
+            setError(state, payload) {
+                return {
+                    ...state,
+                    error: payload.error
+                };
+            },
+            
+            loadTodos(state, payload) {
+                return {
+                    ...state,
+                    todos: payload.todos,
+                    loading: false,
+                    error: null
+                };
+            }
+        };
+        
+        // Computed properties
+        function getFilteredTodos(state) {
+            switch (state.filter) {
+                case 'active':
+                    return state.todos.filter(todo => !todo.completed);
+                case 'completed':
+                    return state.todos.filter(todo => todo.completed);
+                default:
+                    return state.todos;
+            }
+        }
+        
+        function getStats(state) {
+            const total = state.todos.length;
+            const completed = state.todos.filter(todo => todo.completed).length;
+            const active = total - completed;
+            
+            return { total, completed, active };
+        }
+        
+        // Components
+        function Header() {
+            return h('div', { class: 'header' }, [
+                h('h1', {}, 'My Framework TODO App'),
+                h('p', {}, 'A comprehensive demonstration of all framework features')
+            ]);
+        }
+        
+        function Navigation(state, app) {
+            const currentFilter = state.filter || 'all';
+            
+            return h('div', { class: 'nav' }, [
+                h('a', { 
+                    class: currentFilter === 'all' ? 'active' : '',
+                    onClick: () => app.dispatch({ type: 'setFilter', payload: { filter: 'all' } })
+                }, 'All'),
+                h('a', { 
+                    class: currentFilter === 'active' ? 'active' : '',
+                    onClick: () => app.dispatch({ type: 'setFilter', payload: { filter: 'active' } })
+                }, 'Active'),
+                h('a', { 
+                    class: currentFilter === 'completed' ? 'active' : '',
+                    onClick: () => app.dispatch({ type: 'setFilter', payload: { filter: 'completed' } })
+                }, 'Completed'),
+                h('a', { 
+                    class: currentFilter === 'performance' ? 'active' : '',
+                    onClick: () => app.dispatch({ type: 'setFilter', payload: { filter: 'performance' } })
+                }, 'Performance Demo')
+            ]);
+        }
+        
+        function TodoForm(state, app) {
+            let inputValue = '';
+            
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (inputValue.trim()) {
+                    app.dispatch({ type: 'addTodo', payload: { text: inputValue.trim() } });
+                    inputValue = '';
+                    // Clear the input
+                    const input = document.querySelector('.todo-input');
+                    if (input) input.value = '';
+                }
+            };
+            
+            return h('form', { class: 'todo-form', onSubmit: handleSubmit, style: 'flex-direction: column; align-items: stretch;' }, [
+                h('label', {
+                    for: 'todo-input',
+                    style: 'font-size: 1.2em; font-weight: bold; color: #fff; background: #ff4081; padding: 8px 16px; border-radius: 8px 8px 0 0; margin-bottom: 0;'
+                }, 'Add a new TODO:'),
+                h('input', {
+                    id: 'todo-input',
+                    name: 'todo-input',
+                    class: 'todo-input',
+                    placeholder: 'Type your task here...',
+                    style: 'background: #fffbe7; border: 3px solid #ff4081; color: #222; font-size: 1.2em; margin-bottom: 8px; box-shadow: 0 2px 8px rgba(255,64,129,0.15);',
+                    onInput: (e) => { inputValue = e.target.value; }
+                }),
+                h('button', { 
+                    id: 'add-todo-btn',
+                    name: 'add-todo-btn',
+                    class: 'btn btn-primary', 
+                    type: 'submit', 
+                    style: 'background: #ff4081; border: none; font-size: 1.1em;' 
+                }, 'Add Todo')
+            ]);
+        }
+        
+        function TodoItem(todo, app) {
+            return h('li', { 
+                class: `todo-item ${todo.completed ? 'completed' : ''}` 
+            }, [
+                h('input', {
+                    type: 'checkbox',
+                    id: `todo-checkbox-${todo.id}`,
+                    name: `todo-checkbox-${todo.id}`,
+                    class: 'todo-checkbox',
+                    checked: todo.completed,
+                    onChange: () => app.dispatch({ 
+                        type: 'toggleTodo', 
+                        payload: { id: todo.id } 
+                    })
+                }),
+                h('span', { class: 'todo-text' }, todo.text),
+                h('div', { class: 'todo-actions' }, [
+                    h('button', {
+                        id: `edit-todo-${todo.id}`,
+                        name: `edit-todo-${todo.id}`,
+                        class: 'btn btn-secondary',
+                        onClick: () => {
+                            const newText = prompt('Edit todo:', todo.text);
+                            if (newText && newText.trim()) {
+                                app.dispatch({
+                                    type: 'updateTodo',
+                                    payload: { id: todo.id, text: newText.trim() }
+                                });
+                            }
+                        }
+                    }, 'Edit'),
+                    h('button', {
+                        id: `delete-todo-${todo.id}`,
+                        name: `delete-todo-${todo.id}`,
+                        class: 'btn btn-danger',
+                        onClick: () => app.dispatch({ 
+                            type: 'removeTodo', 
+                            payload: { id: todo.id } 
+                        })
+                    }, 'Delete')
+                ])
+            ]);
+        }
+        
+        function TodoList(state, app) {
+            const filteredTodos = getFilteredTodos(state);
+            let node;
+            if (filteredTodos.length === 0) {
+                node = h('div', { class: 'loading' }, 
+                    state.filter === 'all' ? 'No todos yet. Add one above!' : 'No todos in this category.'
+                );
+            } else {
+                node = h('ul', { class: 'todo-list' }, 
+                    filteredTodos.map(todo => TodoItem(todo, app))
+                );
+            }
+            return node;
+        }
+        
+        function Stats(state) {
+            const stats = getStats(state);
+            return h('div', { class: 'stats' }, [
+                h('div', { class: 'stat-item' }, [
+                    h('div', { class: 'stat-number' }, stats.total),
+                    h('div', { class: 'stat-label' }, 'Total')
+                ]),
+                h('div', { class: 'stat-item' }, [
+                    h('div', { class: 'stat-number' }, stats.active),
+                    h('div', { class: 'stat-label' }, 'Active')
+                ]),
+                h('div', { class: 'stat-item' }, [
+                    h('div', { class: 'stat-number' }, stats.completed),
+                    h('div', { class: 'stat-label' }, 'Completed')
+                ])
+            ]);
+        }
+        
+        function PerformanceDemo(state, app) {
+            return h('div', { class: 'performance-demo' }, [
+                h('h3', {}, 'Performance Demo - Lazy Rendering'),
+                h('p', {}, 'This demonstrates lazy rendering for large lists (10,000 items). Only visible items are rendered.'),
+                h('div', { 
+                    class: 'large-list',
+                    id: 'large-list-container'
+                }, 'Loading...')
+            ]);
+        }
+        
+        function LoadingIndicator() {
+            return h('div', { class: 'loading' }, 'Loading...');
+        }
+        
+        function ErrorMessage(error) {
+            return h('div', { class: 'error' }, [
+                h('strong', {}, 'Error: '),
+                error
+            ]);
+        }
+        
+        // Main app component
+        function TodoApp(state) {
+            return h('div', { class: 'app-container' }, [
+                Header(),
+                Navigation(state, app),
+                h('div', { class: 'content' }, 
+                    [
+                        state.error && ErrorMessage(state.error),
+                        state.loading
+                            ? LoadingIndicator()
+                            : (state.filter === 'performance'
+                                ? PerformanceDemo(state, app)
+                                : [
+                                    Stats(state),
+                                    TodoForm(state, app),
+                                    TodoList(state, app)
+                                ]
+                            )
+                    ].flat().filter(Boolean)
+                )
+            ]);
+        }
+        
+        // Create app instance
+        const app = createApp(initialState, TodoApp, reducers);
+        
+        // Performance demo initialization
+        let lastFilter = app.getState().filter;
+        function checkPerformanceDemo() {
+            const filter = app.getState().filter;
+            if (filter === 'performance' && lastFilter !== 'performance') {
+                setTimeout(() => {
+                    const container = document.getElementById('large-list-container');
+                    if (container) {
+                        createLazyRenderer(
+                            container,
+                            app.getState().performance.largeList,
+                            (item) => {
+                                const div = document.createElement('div');
+                                div.className = 'large-list-item';
+                                div.textContent = `${item.text} (Value: ${item.value.toFixed(2)})`;
+                                return div;
+                            },
+                            { itemHeight: 30, visibleItems: 10, buffer: 5 }
+                        );
+                    }
+                }, 100);
+            }
+            lastFilter = filter;
+        }
+        
+        // Mount the app
+        app.mount(document.getElementById('app'));
+        
+        // Watch for state changes to re-initialize performance demo
+        const origDispatch = app.dispatch;
+        app.dispatch = function(cmd) {
+            const result = origDispatch.call(app, cmd);
+            checkPerformanceDemo();
+            return result;
+        };
+        
+        // Initial check
+        checkPerformanceDemo();
+        
+        // Load demo data only once on first load
+        const hasLoadedDemo = sessionStorage.getItem('demoLoaded');
+        if (!hasLoadedDemo) {
+            // Load initial demo todos
+            setTimeout(() => {
+                const demoTodos = [
+                    { id: 1, text: 'Learn My Framework', completed: false, createdAt: new Date().toISOString() },
+                    { id: 2, text: 'Build amazing apps', completed: false, createdAt: new Date().toISOString() },
+                    { id: 3, text: 'Master virtual DOM', completed: true, createdAt: new Date().toISOString() }
+                ];
+                
+                app.dispatch({ type: 'loadTodos', payload: { todos: demoTodos } });
+                
+                // Simulate API call for additional todos
+                setTimeout(async () => {
+                    try {
+                        app.dispatch({ type: 'setLoading', payload: { loading: true } });
+                        
+                        // Simulate API call
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                        
+                        const apiTodos = [
+                            { id: 4, text: 'Implement routing', completed: false, createdAt: new Date().toISOString() },
+                            { id: 5, text: 'Add HTTP client', completed: false, createdAt: new Date().toISOString() },
+                            { id: 6, text: 'Optimize performance', completed: false, createdAt: new Date().toISOString() }
+                        ];
+                        
+                        app.dispatch({ type: 'loadTodos', payload: { todos: [...app.getState().todos, ...apiTodos] } });
+                    } catch (error) {
+                        app.dispatch({ type: 'setError', payload: { error: error.message } });
+                    }
+                }, 2000);
+                
+                // Mark as loaded for this session
+                sessionStorage.setItem('demoLoaded', 'true');
+            }, 500);
+        }
+        
+        // Make app globally available for debugging
+        window.app = app;
+    </script>
+</body>
+</html> 

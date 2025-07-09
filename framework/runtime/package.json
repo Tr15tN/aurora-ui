@@ -1,0 +1,25 @@
+{
+  "name": "frontend-framework",
+  "version": "1.0.0",
+  "description": "A frontend web framework built from scratch",
+  "main": "dist/frontend-framework.js",
+  "type": "module",
+  "files": [
+    "dist/frontend-framework.js"
+  ],
+  "scripts": {
+    "prepack": "npm run build",
+    "build": "rollup -c",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix"
+  },
+  "keywords": ["frontend", "framework", "virtual-dom"],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "rollup": "^4.44.2",
+    "rollup-plugin-filesize": "^10.0.0"
+  }
+}

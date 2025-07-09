@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Framework Test</title>
+</head>
+<body>
+    <div id="app"></div>
+    
+    <script type="module">
+        import { h, createApp } from '../framework/runtime/dist/frontend-framework.js';
+        
+        // Simple TODO app state
+        const initialState = {
+            todos: [
+                { id: 1, text: 'Learn Virtual DOM', completed: false },
+                { id: 2, text: 'Build a Framework', completed: false }
+            ]
+        };
+        
+        // Reducers
+        const reducers = {
+            addTodo(state, payload) {
+                return {
+                    ...state,
+                    todos: [...state.todos, { id: Date.now(), text: payload.text, completed: false }]
+                };
+            },
+            toggleTodo(state, payload) {
+                const newTodos = [...state.todos];
+                newTodos[payload.index] = { ...newTodos[payload.index], completed: !newTodos[payload.index].completed };
+                return { ...state, todos: newTodos };
+            }
+        };
+        
+        // View function
+        function TodoApp(state) {
+            return h('div', { class: 'todo-app' }, [
+                h('h1', {}, 'My Framework TODO App'),
+                h('ul', {}, 
+                    state.todos.map((todo, index) => 
+                        h('li', { 
+                            class: todo.completed ? 'completed' : '',
+                            onClick: () => app.dispatch({ type: 'toggleTodo', payload: { index } })
+                        }, todo.text)
+                    )
+                ),
+                h('button', { 
+                    onClick: () => {
+                        const text = prompt('Enter todo text:');
+                        if (text) {
+                            app.dispatch({ type: 'addTodo', payload: { text } });
+                        }
+                    }
+                }, 'Add Todo')
+            ]);
+        }
+        
+        // Create and mount app
+        const app = createApp(initialState, TodoApp, reducers);
+        app.mount(document.getElementById('app'));
+    </script>
+    
+    <style>
+        .todo-app {
+            max-width: 500px;
+            margin: 50px auto;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        li {
+            padding: 10px;
+            margin: 5px 0;
+            background: #f5f5f5;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        li:hover {
+            background: #e0e0e0;
+        }
+        
+        li.completed {
+            background: #d4edda;
+            text-decoration: line-through;
+            color: #155724;
+        }
+        
+        button {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        button:hover {
+            background: #0056b3;
+        }
+    </style>
+</body>
+</html> 
