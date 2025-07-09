@@ -1,4 +1,4 @@
-# My Framework - A Frontend Web Framework Built from Scratch
+# KJAurora - A Frontend Web Framework Built from Scratch
 
 A lightweight, modern frontend framework built from scratch to understand how popular frameworks like React, Vue, and Angular work under the hood.
 
