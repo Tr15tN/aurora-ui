@@ -4,6 +4,7 @@
 
 import { mountDOM, destroyDOM } from './dom.js';
 import { createStateManager } from './state.js';
+import { setupGlobalEventDelegation, getGlobalEventManager } from './events.js';
 
 /**
  * Creates an application instance
@@ -16,6 +17,7 @@ export function createApp(state, view, reducers) {
   const stateManager = createStateManager(state, reducers);
   let currentVdom = null;
   let parentElement = null;
+  let eventManager = null;
 
   /**
    * Renders the application
@@ -23,6 +25,11 @@ export function createApp(state, view, reducers) {
    */
   function render(parent) {
     parentElement = parent;
+    
+    // Set up event delegation if not already set up
+    if (!eventManager) {
+      eventManager = setupGlobalEventDelegation(parent);
+    }
     
     // Destroy current DOM if it exists
     if (currentVdom) {
@@ -70,6 +77,12 @@ export function createApp(state, view, reducers) {
         currentVdom = null;
         parentElement = null;
       }
+      
+      // Clean up event delegation
+      if (eventManager) {
+        eventManager.destroy();
+        eventManager = null;
+      }
     },
 
     /**
@@ -87,6 +100,14 @@ export function createApp(state, view, reducers) {
      */
     getState() {
       return stateManager.getState();
+    },
+
+    /**
+     * Gets the event manager for this app
+     * @returns {EventDelegationManager|null} Event manager
+     */
+    getEventManager() {
+      return eventManager;
     }
   };
 }

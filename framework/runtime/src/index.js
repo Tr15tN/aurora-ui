@@ -7,6 +7,16 @@ export { mountDOM, destroyDOM } from './dom.js';
 export { createApp } from './app.js';
 export { createStateManager } from './state.js';
 
+// Event delegation system
+export { 
+  createEventDelegationManager, 
+  setupGlobalEventDelegation, 
+  getGlobalEventManager,
+  registerGlobalHandler,
+  unregisterGlobalHandler,
+  unregisterGlobalElement
+} from './events.js';
+
 // Routing system
 export { Router, createRouter } from './router.js';
 

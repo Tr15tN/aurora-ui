@@ -8,7 +8,8 @@ A lightweight, performant frontend framework that provides all the essential too
 - **Virtual DOM**: Efficient DOM updates through virtual DOM diffing
 - **Component System**: Pure function components with props and composition
 - **State Management**: Centralized state with reducers and dispatcher pattern
-- **Event Handling**: Clean event listener management with automatic cleanup
+- **Event Delegation**: High-performance event handling with centralized event management
+- **Event Wrapper**: Automatic `preventDefault()` and `stopPropagation()` methods
 - **DOM Manipulation**: Abstracted DOM operations for easy element creation and management
 
 ### Advanced Features
@@ -64,10 +65,16 @@ npm install frontend-framework
             return h('div', {}, [
                 h('h1', {}, `Count: ${state.count}`),
                 h('button', { 
-                    onClick: () => app.dispatch({ type: 'increment' })
+                    onClick: (e) => {
+                        e.preventDefault(); // ✅ Available automatically!
+                        app.dispatch({ type: 'increment' });
+                    }
                 }, 'Increment'),
                 h('button', { 
-                    onClick: () => app.dispatch({ type: 'decrement' })
+                    onClick: (e) => {
+                        e.preventDefault(); // ✅ Available automatically!
+                        app.dispatch({ type: 'decrement' });
+                    }
                 }, 'Decrement')
             ]);
         }
@@ -99,8 +106,14 @@ Creates a virtual DOM node.
 // Simple element
 h('div', { class: 'container' }, 'Hello World')
 
-// Element with event handler
-h('button', { onClick: () => console.log('clicked') }, 'Click me')
+// Element with event handler (now with automatic event wrapper!)
+h('button', { 
+    onClick: (e) => {
+        e.preventDefault(); // ✅ Available automatically
+        e.stopPropagation(); // ✅ Available automatically
+        console.log('clicked');
+    }
+}, 'Click me')
 
 // Nested elements
 h('div', {}, [
@@ -127,6 +140,49 @@ Creates an application instance.
 - `unmount()`: Unmounts the app
 - `dispatch(command)`: Dispatches a command to update state
 - `getState()`: Returns current state
+- `getEventManager()`: Returns the event delegation manager
+
+### Event Handling
+
+The framework now uses **event delegation** for better performance and provides **automatic event wrappers**:
+
+#### Event Delegation Benefits
+- **Performance**: One event listener per event type instead of one per element
+- **Memory**: Automatic cleanup prevents memory leaks
+- **Scalability**: Better performance with many interactive elements
+
+#### Automatic Event Wrapper
+```javascript
+// Form submission with automatic preventDefault
+h('form', { 
+    onSubmit: (e) => {
+        e.preventDefault(); // ✅ Available automatically
+        console.log('form submitted');
+    }
+}, [
+    h('button', { type: 'submit' }, 'Submit')
+])
+
+// Event bubbling control
+h('div', { onClick: () => console.log('div clicked') }, [
+    h('button', { 
+        onClick: (e) => {
+            e.stopPropagation(); // ✅ Available automatically
+            console.log('button clicked');
+        }
+    }, 'Click me')
+])
+
+// All event methods available
+h('button', { 
+    onClick: (e) => {
+        e.preventDefault(); // ✅ Available
+        e.stopPropagation(); // ✅ Available
+        e.stopImmediatePropagation(); // ✅ Available
+        console.log('clicked');
+    }
+}, 'Click me')
+```
 
 ### State Management
 
@@ -169,6 +225,32 @@ app.dispatch({ type: 'removeTodo', payload: { id: todoId } });
 app.dispatch({ type: 'toggleTodo', payload: { id: todoId } });
 ```
 
+### Event Delegation System
+
+#### `createEventDelegationManager(container)`
+Creates an event delegation manager for a specific container.
+
+```javascript
+import { createEventDelegationManager } from './frontend-framework.js';
+
+const eventManager = createEventDelegationManager(document.getElementById('app'));
+```
+
+#### `setupGlobalEventDelegation(container)`
+Sets up global event delegation for an application.
+
+```javascript
+import { setupGlobalEventDelegation } from './frontend-framework.js';
+
+const eventManager = setupGlobalEventDelegation(document.getElementById('app'));
+```
+
+#### Event Manager Methods
+- `registerHandler(element, eventType, handler)`: Register an event handler
+- `unregisterHandler(element, eventType)`: Unregister an event handler
+- `unregisterElement(element)`: Unregister all handlers for an element
+- `destroy()`: Clean up all event listeners
+
 ### Routing
 
 #### `createRouter(routes, defaultRoute)`
@@ -200,16 +282,15 @@ const router = createRouter(routes, '/');
 ### HTTP Client
 
 #### `createHttpClient(baseURL, defaultHeaders)`
-Creates an HTTP client for making API requests.
+Creates an HTTP client for API integration.
 
-**Example:**
 ```javascript
 const http = createHttpClient('https://api.example.com', {
-    'Authorization': 'Bearer token'
+    'Content-Type': 'application/json'
 });
 
 // GET request
-const response = await http.get('/todos');
+const todos = await http.get('/todos');
 
 // POST request
 const newTodo = await http.post('/todos', { text: 'New todo' });
@@ -221,209 +302,137 @@ await http.put('/todos/1', { text: 'Updated todo' });
 await http.delete('/todos/1');
 ```
 
-#### HTTP Methods
-- `get(url, options)`: GET request
-- `post(url, data, options)`: POST request
-- `put(url, data, options)`: PUT request
-- `patch(url, data, options)`: PATCH request
-- `delete(url, options)`: DELETE request
-
 ### Performance Utilities
 
 #### `createLazyRenderer(container, items, renderItem, options)`
 Creates a lazy renderer for large lists.
 
-**Example:**
 ```javascript
 const lazyRenderer = createLazyRenderer(
     container,
     largeList,
-    (item) => {
-        const div = document.createElement('div');
-        div.textContent = item.text;
-        return div;
-    },
-    { 
-        itemHeight: 50, 
-        visibleItems: 10, 
-        buffer: 5 
-    }
+    renderItem,
+    { itemHeight: 30, visibleItems: 10, buffer: 5 }
 );
 ```
 
-#### Performance Functions
-- `debounce(func, wait)`: Debounce function calls
-- `throttle(func, limit)`: Throttle function calls
-- `memoize(fn)`: Memoize expensive computations
+#### `debounce(func, wait)`
+Debounces function calls for performance optimization.
+
+```javascript
+const debouncedSearch = debounce(searchFunction, 300);
+```
+
+#### `throttle(func, limit)`
+Throttles function calls for performance optimization.
+
+```javascript
+const throttledScroll = throttle(scrollHandler, 100);
+```
+
+#### `memoize(fn)`
+Memoizes function results for expensive computations.
+
+```javascript
+const memoizedCalculation = memoize(expensiveCalculation);
+```
 
 ## 🏗️ Architecture
 
-### Virtual DOM
-The framework uses a virtual DOM to efficiently update the real DOM. Virtual DOM nodes are JavaScript objects that describe HTML elements without actually creating them.
+### Event Delegation Flow
+1. **Setup**: One listener per event type on the app container
+2. **Registration**: Event handlers stored in virtual DOM, registered with delegation system
+3. **Handling**: Events bubble up, delegation system finds correct handler
+4. **Cleanup**: Automatic cleanup when elements are destroyed
 
-### Component System
-Components are pure functions that receive state as props and return virtual DOM. They can be composed to build complex UIs.
+### Virtual DOM Structure
+```javascript
+{
+  tag: 'div',
+  props: { class: 'container' },
+  children: [...],
+  el: null, // Reference to real DOM element
+  eventHandlers: new Map() // Event handlers for this element
+}
+```
 
-### State Management
-State is managed centrally with a reducer pattern. All state changes go through reducers, making state updates predictable and debuggable.
+### State Management Flow
+1. **Initial State**: App starts with initial state
+2. **User Action**: User interacts with UI
+3. **Dispatch**: Action dispatched to state manager
+4. **Reducer**: Pure function updates state
+5. **Re-render**: Virtual DOM regenerated from new state
+6. **DOM Update**: Only changed elements updated in real DOM
 
-### Event Handling
-Event listeners are automatically managed by the framework. They're added when elements are created and removed when elements are destroyed.
+## 🚀 Performance Benefits
 
-## 🔧 Build System
+### Event Delegation
+- **Before**: One event listener per element
+- **After**: One event listener per event type
+- **Result**: Better performance with many interactive elements
 
-### Development
+### Memory Management
+- **Automatic cleanup**: Event listeners are properly removed when elements are destroyed
+- **No memory leaks**: Centralized event management prevents orphaned listeners
+
+### Developer Experience
+- **Modern event handling**: Consistent with React, Vue, and other frameworks
+- **Less boilerplate**: No need to manually call `preventDefault()` everywhere
+- **Better debugging**: Centralized event management makes debugging easier
+
+## 📁 Project Structure
+
+```
+framework/
+├── runtime/
+│   ├── src/
+│   │   ├── index.js           # Main entry point
+│   │   ├── virtual-dom.js     # Virtual DOM implementation
+│   │   ├── dom.js             # DOM operations with event delegation
+│   │   ├── events.js          # Event delegation system
+│   │   ├── state.js           # State management
+│   │   ├── app.js             # Application instance
+│   │   ├── router.js          # Routing system
+│   │   ├── http.js            # HTTP client
+│   │   └── performance.js     # Performance utilities
+│   ├── dist/                  # Built framework
+│   └── package.json
+└── README.md
+```
+
+## 🔧 Development
+
+### Building
 ```bash
-npm run build    # Build the framework
-npm run test     # Run tests
-npm run lint     # Lint code
+cd framework/runtime
+npm run build
 ```
 
-### Production
-The framework is bundled using Rollup with:
-- ES modules for modern browsers
-- Source maps for debugging
-- Tree shaking for optimal bundle size
-
-## 📖 Best Practices
-
-### Component Design
-1. Keep components pure and focused
-2. Use composition over inheritance
-3. Pass data down through props
-4. Keep state as close to where it's used as possible
-
-### State Management
-1. Use immutable updates in reducers
-2. Keep state normalized
-3. Use computed properties for derived state
-4. Handle loading and error states
-
-### Performance
-1. Use lazy rendering for large lists
-2. Debounce user input handlers
-3. Memoize expensive computations
-4. Avoid unnecessary re-renders
-
-### Event Handling
-1. Use the framework's event system
-2. Clean up event listeners properly
-3. Prevent default behavior when needed
-4. Use event delegation for dynamic content
-
-## 🚀 Advanced Usage
-
-### Custom Hooks
-```javascript
-function useLocalStorage(key, initialValue) {
-    const [value, setValue] = useState(() => {
-        const stored = localStorage.getItem(key);
-        return stored ? JSON.parse(stored) : initialValue;
-    });
-    
-    useEffect(() => {
-        localStorage.setItem(key, JSON.stringify(value));
-    }, [key, value]);
-    
-    return [value, setValue];
-}
+### Testing
+```bash
+npm run test
 ```
 
-### Middleware
-```javascript
-function loggerMiddleware(store) {
-    return (next) => (action) => {
-        console.log('Dispatching:', action);
-        const result = next(action);
-        console.log('New state:', store.getState());
-        return result;
-    };
-}
+### Linting
+```bash
+npm run lint
+npm run lint:fix
 ```
 
-### Plugin System
-```javascript
-function createPlugin(plugin) {
-    return {
-        install(app) {
-            if (plugin.router) {
-                app.router = plugin.router;
-            }
-            if (plugin.http) {
-                app.http = plugin.http;
-            }
-        }
-    };
-}
-```
+## 📖 Examples
 
-## 🧪 Testing
-
-### Unit Testing
-```javascript
-import { h, createApp } from 'frontend-framework';
-
-test('component renders correctly', () => {
-    const state = { count: 5 };
-    const component = Counter(state);
-    
-    expect(component.tag).toBe('div');
-    expect(component.children[0].children[0]).toBe('Count: 5');
-});
-```
-
-### Integration Testing
-```javascript
-test('app state updates correctly', () => {
-    const app = createApp(initialState, view, reducers);
-    
-    app.dispatch({ type: 'increment' });
-    
-    expect(app.getState().count).toBe(1);
-});
-```
-
-## 🔍 Debugging
-
-### Development Tools
-- Source maps for debugging
-- Console logging for state changes
-- Performance profiling tools
-- Error boundary components
-
-### Common Issues
-1. **Memory leaks**: Ensure event listeners are cleaned up
-2. **Performance**: Use lazy rendering for large lists
-3. **State updates**: Always return new state objects
-4. **Event handling**: Use the framework's event system
-
-## 📈 Performance
-
-### Bundle Size
-- Core framework: ~23KB (gzipped: ~2.6KB)
-- With all features: ~30KB (gzipped: ~3.5KB)
-
-### Benchmarks
-- Virtual DOM diffing: < 1ms for typical updates
-- Lazy rendering: Handles 10,000+ items smoothly
-- Memory usage: Minimal overhead
+See the `example/` directory for complete examples:
+- **Simple Counter**: Basic state management and event handling
+- **Advanced TODO App**: Full-featured app with routing, HTTP client, and performance optimizations
 
 ## 🤝 Contributing
 
 1. Fork the repository
 2. Create a feature branch
 3. Make your changes
-4. Add tests
+4. Add tests if applicable
 5. Submit a pull request
 
 ## 📄 License
 
-ISC License - see LICENSE file for details.
-
-## 🙏 Acknowledgments
-
-This framework was built to understand how modern frontend frameworks work. It draws inspiration from React, Vue, and other popular frameworks while maintaining simplicity and performance.
-
----
-
-**My Framework** - Building the future of web development, one component at a time. 
+ISC 

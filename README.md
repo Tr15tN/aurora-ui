@@ -7,7 +7,11 @@ A lightweight, modern frontend framework built from scratch to understand how po
 - **Virtual DOM**: Efficient DOM updates through virtual DOM diffing
 - **Component System**: Pure function components with props
 - **State Management**: Centralized state with reducers and dispatcher
-- **Event Handling**: Clean event listener management
+- **Event Delegation**: High-performance event handling with centralized event management
+- **Event Wrapper**: Automatic `preventDefault()` and `stopPropagation()` methods
+- **Routing**: URL-based navigation with route parameters and query strings
+- **HTTP Client**: Full-featured HTTP client for API integration
+- **Performance Optimizations**: Lazy rendering, debouncing, throttling, and memoization
 - **Modern Build**: ES modules with Rollup bundling
 
 ## Quick Start
@@ -20,6 +24,7 @@ git clone <repository-url>
 cd frontend-framework
 
 # Install dependencies
+cd framework/runtime
 npm install
 
 # Build the framework
@@ -57,7 +62,10 @@ npm run build
             return h('div', {}, [
                 h('h1', {}, `Count: ${state.count}`),
                 h('button', { 
-                    onClick: () => app.dispatch({ type: 'increment' })
+                    onClick: (e) => {
+                        e.preventDefault(); // Available automatically!
+                        app.dispatch({ type: 'increment' });
+                    }
                 }, 'Increment')
             ]);
         }
@@ -84,8 +92,14 @@ Creates a virtual DOM node.
 // Element with attributes
 h('div', { class: 'container', id: 'app' }, 'Hello World')
 
-// Element with event handlers
-h('button', { onClick: () => console.log('clicked') }, 'Click me')
+// Element with event handlers (now with automatic event wrapper!)
+h('button', { 
+    onClick: (e) => {
+        e.preventDefault(); // ✅ Available automatically
+        e.stopPropagation(); // ✅ Available automatically
+        console.log('clicked');
+    }
+}, 'Click me')
 
 // Nested elements
 h('div', {}, [
@@ -107,6 +121,33 @@ Returns an app object with methods:
 - `unmount()`: Unmounts the app
 - `dispatch(command)`: Dispatches a command to update state
 - `getState()`: Returns current state
+- `getEventManager()`: Returns the event delegation manager
+
+### Event Handling
+
+The framework now uses **event delegation** for better performance and provides **automatic event wrappers**:
+
+```javascript
+// Form submission with automatic preventDefault
+h('form', { 
+    onSubmit: (e) => {
+        e.preventDefault(); // ✅ Available automatically
+        console.log('form submitted');
+    }
+}, [
+    h('button', { type: 'submit' }, 'Submit')
+])
+
+// Event bubbling control
+h('div', { onClick: () => console.log('div clicked') }, [
+    h('button', { 
+        onClick: (e) => {
+            e.stopPropagation(); // ✅ Available automatically
+            console.log('button clicked');
+        }
+    }, 'Click me')
+])
+```
 
 ### Reducers
 
@@ -130,21 +171,59 @@ const reducers = {
 };
 ```
 
+### Routing
+
+```javascript
+import { createRouter } from './framework/runtime/dist/frontend-framework.js';
+
+const routes = {
+    '/': { handler: () => showHome() },
+    '/todos': { handler: () => showTodos() },
+    '/todos/:id': { 
+        params: ['id'],
+        handler: (params) => showTodo(params.id) 
+    }
+};
+
+const router = createRouter(routes, '/');
+```
+
+### HTTP Client
+
+```javascript
+import { createHttpClient } from './framework/runtime/dist/frontend-framework.js';
+
+const http = createHttpClient('https://api.example.com');
+
+// GET request
+const todos = await http.get('/todos');
+
+// POST request
+const newTodo = await http.post('/todos', { text: 'New todo' });
+```
+
 ## Project Structure
 
 ```
 frontend-framework/
-├── packages/
+├── framework/
 │   └── runtime/           # Main framework
 │       ├── src/
 │       │   ├── index.js   # Main entry point
 │       │   ├── virtual-dom.js  # Virtual DOM implementation
-│       │   ├── dom.js     # DOM operations
+│       │   ├── dom.js     # DOM operations with event delegation
+│       │   ├── events.js  # Event delegation system
 │       │   ├── state.js   # State management
-│       │   └── app.js     # Application instance
+│       │   ├── app.js     # Application instance
+│       │   ├── router.js  # Routing system
+│       │   ├── http.js    # HTTP client
+│       │   └── performance.js # Performance utilities
 │       ├── dist/          # Built framework
 │       └── package.json
-├── example.html           # Example application
+├── example/               # Example applications
+│   ├── example.html       # Simple counter example
+│   ├── todo-app.html      # Advanced TODO app
+│   └── README.md
 └── README.md
 ```
 
@@ -153,6 +232,7 @@ frontend-framework/
 ### Building
 
 ```bash
+cd framework/runtime
 npm run build
 ```
 
@@ -174,16 +254,37 @@ npm run lint:fix
 1. **Virtual DOM**: The framework creates a JavaScript representation of the DOM
 2. **Components**: Pure functions that generate virtual DOM from state
 3. **State Management**: Centralized state with immutable updates via reducers
-4. **Rendering**: Virtual DOM is converted to real DOM and mounted
-5. **Updates**: State changes trigger re-rendering with new virtual DOM
+4. **Event Delegation**: Single event listeners per event type for better performance
+5. **Event Wrapping**: Automatic `preventDefault()` and `stopPropagation()` methods
+6. **Rendering**: Virtual DOM is converted to real DOM and mounted
+7. **Updates**: State changes trigger re-rendering with new virtual DOM
+
+## Performance Benefits
+
+### Event Delegation
+- **Before**: One event listener per element
+- **After**: One event listener per event type
+- **Result**: Better performance with many interactive elements
+
+### Memory Management
+- **Automatic cleanup**: Event listeners are properly removed when elements are destroyed
+- **No memory leaks**: Centralized event management prevents orphaned listeners
+
+### Developer Experience
+- **Modern event handling**: Consistent with React, Vue, and other frameworks
+- **Less boilerplate**: No need to manually call `preventDefault()` everywhere
+- **Better debugging**: Centralized event management makes debugging easier
 
 ## Example: TODO App
 
-See `example.html` for a complete TODO application demonstrating:
+See `example/todo-app.html` for a complete TODO application demonstrating:
 - State management with todos
-- Event handling for adding and toggling todos
+- Event handling with automatic event wrappers
 - Component composition
 - Dynamic rendering based on state
+- Routing and navigation
+- HTTP client integration
+- Performance optimizations
 
 ## License
 
