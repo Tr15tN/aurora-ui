@@ -402,19 +402,19 @@
             return h('div', { class: 'nav' }, [
                 h('a', { 
                     class: currentFilter === 'all' ? 'active' : '',
-                    onClick: () => app.dispatch({ type: 'setFilter', payload: { filter: 'all' } })
+                    onClick: () => router.navigate('/')
                 }, 'All'),
                 h('a', { 
                     class: currentFilter === 'active' ? 'active' : '',
-                    onClick: () => app.dispatch({ type: 'setFilter', payload: { filter: 'active' } })
+                    onClick: () => router.navigate('/active')
                 }, 'Active'),
                 h('a', { 
                     class: currentFilter === 'completed' ? 'active' : '',
-                    onClick: () => app.dispatch({ type: 'setFilter', payload: { filter: 'completed' } })
+                    onClick: () => router.navigate('/completed')
                 }, 'Completed'),
                 h('a', { 
                     class: currentFilter === 'performance' ? 'active' : '',
-                    onClick: () => app.dispatch({ type: 'setFilter', payload: { filter: 'performance' } })
+                    onClick: () => router.navigate('/performance')
                 }, 'Performance Demo')
             ]);
         }
@@ -581,6 +581,14 @@
         // Create app instance
         const app = createApp(initialState, TodoApp, reducers);
         
+        // Initialize router to sync URL and state
+        const router = createRouter({
+            '/': { handler: () => app.dispatch({ type: 'setFilter', payload: { filter: 'all' } }) },
+            '/active': { handler: () => app.dispatch({ type: 'setFilter', payload: { filter: 'active' } }) },
+            '/completed': { handler: () => app.dispatch({ type: 'setFilter', payload: { filter: 'completed' } }) },
+            '/performance': { handler: () => app.dispatch({ type: 'setFilter', payload: { filter: 'performance' } }) }
+        }, '/');
+
         // Performance demo initialization
         let lastFilter = app.getState().filter;
         function checkPerformanceDemo() {
