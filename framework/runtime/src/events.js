@@ -1,6 +1,10 @@
 function createEventWrapper(event, handler) {
   const wrapper = {
     ...event,
+    // Ensure target is always available for cross-browser compatibility
+    get target() {
+      return event.target || event.srcElement || event.currentTarget;
+    },
     preventDefault() {
       event.preventDefault();
     },

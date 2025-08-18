@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Opera Compatibility Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        input, button {
+            margin: 10px 5px;
+            padding: 8px;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Opera Browser Compatibility Test</h1>
+    
+    <div class="test-section">
+        <h3>Event Target Test</h3>
+        <p>This tests the event.target compatibility fix:</p>
+        <input type="text" id="test-input" placeholder="Type something here..." />
+        <div id="target-result" class="result">Type in the input above to test event.target...</div>
+    </div>
+
+    <div class="test-section">
+        <h3>Form Submission Test</h3>
+        <form id="test-form">
+            <input type="text" id="form-input" placeholder="Enter text to submit" />
+            <button type="submit">Submit</button>
+        </form>
+        <div id="form-result" class="result">Submit the form to test...</div>
+    </div>
+
+    <script>
+        const testInput = document.getElementById('test-input');
+        const targetResult = document.getElementById('target-result');
+        
+        testInput.addEventListener('input', function(e) {
+            const target = e.target || e.srcElement || e.currentTarget;
+            if (target && target.value !== undefined) {
+                targetResult.textContent = `Event target value: "${target.value}" (Event target type: ${typeof target})`;
+            } else {
+                targetResult.textContent = 'Error: Could not access event target or value';
+            }
+        });
+
+        const testForm = document.getElementById('test-form');
+        const formResult = document.getElementById('form-result');
+        
+        testForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formInput = document.getElementById('form-input');
+            formResult.textContent = `Form submitted with value: "${formInput.value}"`;
+        });
+
+        const browserInfo = {
+            userAgent: navigator.userAgent,
+            vendor: navigator.vendor,
+            platform: navigator.platform
+        };
+        
+        console.log('Browser Info:', browserInfo);
+
+        const isOpera = navigator.userAgent.includes('OPR') || navigator.userAgent.includes('Opera');
+        if (isOpera) {
+            document.body.style.border = '3px solid #ff6600';
+            document.body.style.padding = '20px';
+        }
+    </script>
+</body>
+</html>

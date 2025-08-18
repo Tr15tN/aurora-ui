@@ -444,7 +444,13 @@
                     class: 'todo-input',
                     placeholder: 'Type your task here...',
                     style: 'background: #fffbe7; border: 3px solid #ff4081; color: #222; font-size: 1.2em; margin-bottom: 8px; box-shadow: 0 2px 8px rgba(255,64,129,0.15);',
-                    onInput: (e) => { inputValue = e.target.value; }
+                    onInput: (e) => { 
+                        // Handle different browser event object structures
+                        const target = e.target || e.srcElement || e.currentTarget;
+                        if (target && target.value !== undefined) {
+                            inputValue = target.value;
+                        }
+                    }
                 }),
                 h('button', { 
                     id: 'add-todo-btn',
